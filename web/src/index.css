@@ -1,0 +1,63 @@
+@import "tailwindcss";
+
+@theme {
+  --color-paper: #f7f8fc;
+  --color-ink: #0b1530;
+  --color-ink-soft: #46506e;
+  --color-mist: #e4e8f5;
+  --color-brand-blue: #2f5bff;
+  --color-brand-violet: #7c4dff;
+  --font-display: "Bricolage Grotesque Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  [id] {
+    scroll-margin-top: 5.5rem;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-brand-blue);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+  main:focus {
+    outline: none;
+  }
+}
+
+/* The old price is struck through with a line that draws across it once on page load. */
+.strike {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-repeat: no-repeat;
+  background-position: 0 55%;
+  background-size: 100% 2px;
+  text-decoration: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+  .strike {
+    animation: strike-draw 700ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation-delay: calc(500ms + var(--i, 0) * 240ms);
+  }
+  @keyframes strike-draw {
+    from {
+      background-size: 0% 2px;
+    }
+    to {
+      background-size: 100% 2px;
+    }
+  }
+}
