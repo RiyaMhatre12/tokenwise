@@ -1,33 +1,31 @@
 ﻿import { useState } from 'react';
-import { WORKLOAD_LIMITS, validateWorkloadDraft, type ExtractedRow, type Workload } from '@tokenwise/shared';
+import { useNavigate } from 'react-router-dom';
+import { WORKLOAD_LIMITS, validateWorkloadDraft, type ExtractedRow } from '@tokenwise/shared';
 import DescribeBox from '../components/workload/DescribeBox';
 import WorkloadCard from '../components/workload/WorkloadCard';
 import { useWorkloads } from '../lib/useWorkloads';
 
 export default function Analyze() {
+  const navigate = useNavigate();
   const { drafts, inferred, update, add, addExtracted, remove, reset } = useWorkloads();
   const [showErrors, setShowErrors] = useState(false);
-  const [confirmed, setConfirmed] = useState<Workload[] | null>(null);
+  const [failed, setFailed] = useState(false);
 
   function handleContinue() {
     setShowErrors(true);
     const results = drafts.map(validateWorkloadDraft);
-    if (results.every((r) => r.ok)) {
-      setConfirmed(results.flatMap((r) => (r.ok ? [r.workload] : [])));
-    } else {
-      setConfirmed(null);
-      document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+    const workloads = results.flatMap((r) => (r.ok ? [r.workload] : []));
+    if (workloads.length === drafts.length) {
+      navigate('/results', { state: { workloads } });
+      return;
     }
-  }
-
-  function handleChange(id: string, patch: Parameters<typeof update>[1]) {
-    setConfirmed(null);
-    update(id, patch);
+    setFailed(true);
+    document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
   }
 
   function handleRows(rows: ExtractedRow[]) {
-    setConfirmed(null);
     setShowErrors(false);
+    setFailed(false);
     addExtracted(rows);
   }
 
@@ -49,11 +47,11 @@ export default function Analyze() {
             inferred={inferred[draft.id]}
             showErrors={showErrors}
             canRemove={drafts.length > 1}
-            onChange={(patch) => handleChange(draft.id, patch)}
-            onRemove={() => {
-              setConfirmed(null);
-              remove(draft.id);
+            onChange={(patch) => {
+              setFailed(false);
+              update(draft.id, patch);
             }}
+            onRemove={() => remove(draft.id)}
           />
         ))}
       </div>
@@ -61,10 +59,7 @@ export default function Analyze() {
       <div className="mt-8 flex flex-wrap items-center gap-3">
         <button
           type="button"
-          onClick={() => {
-            setConfirmed(null);
-            add();
-          }}
+          onClick={add}
           disabled={drafts.length >= WORKLOAD_LIMITS.maxWorkloads}
           className="rounded-xl border border-mist bg-white px-5 py-3 font-semibold hover:border-brand-blue/40 disabled:opacity-50"
         >
@@ -80,8 +75,8 @@ export default function Analyze() {
         <button
           type="button"
           onClick={() => {
-            setConfirmed(null);
             setShowErrors(false);
+            setFailed(false);
             reset();
           }}
           className="rounded-xl px-4 py-3 text-sm font-semibold text-ink-soft hover:text-red-700"
@@ -90,13 +85,7 @@ export default function Analyze() {
         </button>
       </div>
 
-      {confirmed ? (
-        <p role="status" className="mt-8 rounded-2xl bg-emerald-50 px-5 py-4 text-emerald-900">
-          {confirmed.length === 1 ? 'Your workload is' : `All ${confirmed.length} workloads are`} valid. The results
-          dashboard is not built yet, so no costs are shown.
-        </p>
-      ) : null}
-      {showErrors && !confirmed ? (
+      {failed ? (
         <p role="alert" className="mt-8 rounded-2xl bg-red-50 px-5 py-4 text-red-900">
           Some fields need attention. Fix the messages shown in red.
         </p>

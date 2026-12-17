@@ -4,6 +4,7 @@ import Footer from './components/layout/Footer';
 import ScrollToHash from './components/layout/ScrollToHash';
 import Landing from './pages/Landing';
 import Analyze from './pages/Analyze';
+import Results from './pages/Results';
 import Privacy from './pages/Privacy';
 import NotFound from './pages/NotFound';
 
@@ -22,6 +23,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Landing />} />
           <Route path="/analyze" element={<Analyze />} />
+          <Route path="/results" element={<Results />} />
           <Route path="/privacy" element={<Privacy />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
