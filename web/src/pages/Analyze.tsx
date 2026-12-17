@@ -1,10 +1,11 @@
 ﻿import { useState } from 'react';
-import { WORKLOAD_LIMITS, validateWorkloadDraft, type Workload } from '@tokenwise/shared';
+import { WORKLOAD_LIMITS, validateWorkloadDraft, type ExtractedRow, type Workload } from '@tokenwise/shared';
+import DescribeBox from '../components/workload/DescribeBox';
 import WorkloadCard from '../components/workload/WorkloadCard';
 import { useWorkloads } from '../lib/useWorkloads';
 
 export default function Analyze() {
-  const { drafts, update, add, remove, reset } = useWorkloads();
+  const { drafts, inferred, update, add, addExtracted, remove, reset } = useWorkloads();
   const [showErrors, setShowErrors] = useState(false);
   const [confirmed, setConfirmed] = useState<Workload[] | null>(null);
 
@@ -24,12 +25,20 @@ export default function Analyze() {
     update(id, patch);
   }
 
+  function handleRows(rows: ExtractedRow[]) {
+    setConfirmed(null);
+    setShowErrors(false);
+    addExtracted(rows);
+  }
+
   return (
     <div className="mx-auto max-w-4xl px-5 py-14 sm:px-8">
       <h1 className="font-display text-4xl font-bold tracking-tight sm:text-5xl">Describe your AI workload</h1>
       <p className="mt-4 max-w-2xl text-lg text-ink-soft">
-        Add one row for each way you use an LLM API. Your entries stay in this browser and are saved as you type.
+        Add one row for each way you use an LLM API. Your entries are saved in this browser as you type.
       </p>
+
+      <DescribeBox onRows={handleRows} />
 
       <div className="mt-10 space-y-6">
         {drafts.map((draft, i) => (
@@ -37,6 +46,7 @@ export default function Analyze() {
             key={draft.id}
             index={i}
             draft={draft}
+            inferred={inferred[draft.id]}
             showErrors={showErrors}
             canRemove={drafts.length > 1}
             onChange={(patch) => handleChange(draft.id, patch)}
@@ -65,7 +75,7 @@ export default function Analyze() {
           onClick={handleContinue}
           className="rounded-xl bg-linear-to-r from-brand-blue to-brand-violet px-6 py-3 font-semibold text-white shadow-[0_10px_24px_-10px_rgba(80,70,255,0.7)]"
         >
-          Check my workloads
+          Confirm my workloads
         </button>
         <button
           type="button"
@@ -82,8 +92,8 @@ export default function Analyze() {
 
       {confirmed ? (
         <p role="status" className="mt-8 rounded-2xl bg-emerald-50 px-5 py-4 text-emerald-900">
-          {confirmed.length === 1 ? 'Your workload is' : `All ${confirmed.length} workloads are`} valid. Cost analysis
-          is the next stage and is not built yet, so nothing is calculated.
+          {confirmed.length === 1 ? 'Your workload is' : `All ${confirmed.length} workloads are`} valid. The results
+          dashboard is not built yet, so no costs are shown.
         </p>
       ) : null}
       {showErrors && !confirmed ? (

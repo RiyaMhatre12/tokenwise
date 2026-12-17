@@ -3,21 +3,30 @@
 const control =
   'mt-1.5 block w-full rounded-xl border bg-white px-3.5 py-2.5 text-base text-ink shadow-sm transition-colors placeholder:text-ink-soft/60 focus:border-brand-blue disabled:bg-paper disabled:text-ink-soft';
 
-interface FieldShellProps {
-  id: string;
-  label: string;
+interface Messages {
   hint?: string;
   error?: string;
+  inferred?: boolean;
+}
+
+interface FieldShellProps extends Messages {
+  id: string;
+  label: string;
   children: ReactNode;
 }
 
-function FieldShell({ id, label, hint, error, children }: FieldShellProps) {
+function FieldShell({ id, label, hint, error, inferred, children }: FieldShellProps) {
   return (
     <div>
       <label htmlFor={id} className="block text-sm font-semibold">
         {label}
       </label>
       {children}
+      {inferred ? (
+        <p id={`${id}-inferred`} className="mt-1 text-xs font-semibold text-amber-800">
+          Guessed by AI. Check this value.
+        </p>
+      ) : null}
       {hint && !error ? (
         <p id={`${id}-hint`} className="mt-1 text-xs text-ink-soft">
           {hint}
@@ -32,27 +41,30 @@ function FieldShell({ id, label, hint, error, children }: FieldShellProps) {
   );
 }
 
-function describedBy(id: string, hint?: string, error?: string): string | undefined {
-  if (error) return `${id}-error`;
-  if (hint) return `${id}-hint`;
-  return undefined;
+function describedBy(id: string, { hint, error, inferred }: Messages): string | undefined {
+  const ids = [inferred && `${id}-inferred`, error ? `${id}-error` : hint && `${id}-hint`];
+  return ids.filter(Boolean).join(' ') || undefined;
 }
 
-interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'id'> {
+function border({ error, inferred }: Messages): string {
+  if (error) return 'border-red-500';
+  return inferred ? 'border-amber-500' : 'border-mist';
+}
+
+interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'id'>, Messages {
   id: string;
   label: string;
-  hint?: string;
-  error?: string;
 }
 
-export function TextField({ id, label, hint, error, className = '', ...rest }: TextFieldProps) {
+export function TextField({ id, label, hint, error, inferred, className = '', ...rest }: TextFieldProps) {
+  const messages = { hint, error, inferred };
   return (
-    <FieldShell id={id} label={label} hint={hint} error={error}>
+    <FieldShell id={id} label={label} {...messages}>
       <input
         id={id}
         aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy(id, hint, error)}
-        className={`${control} ${error ? 'border-red-500' : 'border-mist'} ${className}`}
+        aria-describedby={describedBy(id, messages)}
+        className={`${control} ${border(messages)} ${className}`}
         {...rest}
       />
     </FieldShell>
@@ -65,23 +77,22 @@ export interface SelectOption {
   disabled?: boolean;
 }
 
-interface SelectFieldProps extends Omit<SelectHTMLAttributes<HTMLSelectElement>, 'id'> {
+interface SelectFieldProps extends Omit<SelectHTMLAttributes<HTMLSelectElement>, 'id'>, Messages {
   id: string;
   label: string;
-  hint?: string;
-  error?: string;
   placeholder: string;
   options: SelectOption[];
 }
 
-export function SelectField({ id, label, hint, error, placeholder, options, className = '', ...rest }: SelectFieldProps) {
+export function SelectField({ id, label, hint, error, inferred, placeholder, options, className = '', ...rest }: SelectFieldProps) {
+  const messages = { hint, error, inferred };
   return (
-    <FieldShell id={id} label={label} hint={hint} error={error}>
+    <FieldShell id={id} label={label} {...messages}>
       <select
         id={id}
         aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy(id, hint, error)}
-        className={`${control} ${error ? 'border-red-500' : 'border-mist'} ${className}`}
+        aria-describedby={describedBy(id, messages)}
+        className={`${control} ${border(messages)} ${className}`}
         {...rest}
       >
         <option value="">{placeholder}</option>
